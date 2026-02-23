@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hearing Test</title>
+<style>
+  /* Theme variables */
+  :root {
+    --bg: #0f0f1a;
+    --container-bg: #1a1a2e;
+    --container-shadow: rgba(0, 0, 0, 0.4);
+    --text: #e0e0e0;
+    --text-heading: #fff;
+    --text-muted: #999;
+    --slider-track: #333;
+    --slider-thumb-border: #fff;
+    --preset-bg: #252540;
+    --preset-border: #444;
+    --preset-text: #ccc;
+    --preset-hover-bg: #333;
+    --dot-inactive: #555;
+  }
+
+  [data-theme="light"] {
+    --bg: #f0f0f5;
+    --container-bg: #ffffff;
+    --container-shadow: rgba(0, 0, 0, 0.1);
+    --text: #1a1a2e;
+    --text-heading: #111;
+    --text-muted: #666;
+    --slider-track: #ccc;
+    --slider-thumb-border: #fff;
+    --preset-bg: #e8e8f0;
+    --preset-border: #ccc;
+    --preset-text: #333;
+    --preset-hover-bg: #ddd;
+    --dot-inactive: #bbb;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 1rem;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .container {
+    background: var(--container-bg);
+    border-radius: 16px;
+    padding: 2rem;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: 0 8px 32px var(--container-shadow);
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+
+  /* Header with theme toggle */
+  .header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    position: relative;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    color: var(--text-heading);
+  }
+
+  .theme-toggle {
+    position: absolute;
+    right: 0;
+    background: none;
+    border: 1px solid var(--preset-border);
+    border-radius: 8px;
+    padding: 0.35rem 0.5rem;
+    cursor: pointer;
+    font-size: 1.1rem;
+    line-height: 1;
+    color: var(--text);
+    transition: border-color 0.15s;
+  }
+
+  .theme-toggle:hover {
+    border-color: #7c4dff;
+  }
+
+  /* Playing indicator */
+  .indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    font-size: 1.1rem;
+    font-weight: 500;
+  }
+
+  .indicator-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--dot-inactive);
+    transition: background 0.2s;
+  }
+
+  .indicator-dot.playing {
+    background: #4caf50;
+    animation: pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.5); }
+    50% { box-shadow: 0 0 0 12px rgba(76, 175, 80, 0); }
+  }
+
+  /* Sections */
+  .section {
+    margin-bottom: 1.5rem;
+  }
+
+  .section-label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+  }
+
+  /* Frequency display */
+  .freq-display {
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-heading);
+    margin-bottom: 0.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .freq-display span {
+    font-size: 1rem;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  /* Sliders */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--slider-track);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #7c4dff;
+    cursor: pointer;
+    border: 2px solid var(--slider-thumb-border);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #7c4dff;
+    cursor: pointer;
+    border: 2px solid var(--slider-thumb-border);
+  }
+
+  /* Preset buttons */
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .preset-btn {
+    flex: 1 1 auto;
+    min-width: 56px;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--preset-border);
+    border-radius: 8px;
+    background: var(--preset-bg);
+    color: var(--preset-text);
+    font-size: 0.85rem;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .preset-btn:hover {
+    background: var(--preset-hover-bg);
+    border-color: #7c4dff;
+  }
+
+  .preset-btn.active {
+    background: #7c4dff;
+    border-color: #7c4dff;
+    color: #fff;
+  }
+
+  /* Volume display */
+  .volume-display {
+    text-align: right;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Action buttons */
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 0.85rem 1rem;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .btn:active { transform: scale(0.97); }
+
+  .btn-mute {
+    background: #4caf50;
+    color: #fff;
+  }
+
+  .btn-mute.muted {
+    background: #4caf50;
+  }
+
+  .btn-mute.unmuted {
+    background: #f44336;
+  }
+
+  .btn-blind {
+    background: #7c4dff;
+    color: #fff;
+  }
+
+  .btn-blind:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Blind test status */
+  .blind-status {
+    text-align: center;
+    margin-top: 1rem;
+    font-size: 0.95rem;
+    min-height: 1.4em;
+    color: var(--text-muted);
+  }
+
+  .blind-status.waiting {
+    color: #ffab40;
+  }
+
+  .blind-status.playing {
+    color: #4caf50;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Hearing Test</h1>
+    <button class="theme-toggle" id="theme-toggle" title="Toggle light/dark mode"></button>
+  </div>
+
+  <div class="indicator">
+    <div class="indicator-dot" id="indicator-dot"></div>
+    <span id="indicator-label">Silent</span>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Frequency</div>
+    <div class="freq-display" id="freq-display">440 <span>Hz</span></div>
+    <input type="range" id="freq-slider" min="0" max="1000" value="500">
+    <div class="presets" id="presets"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Volume</div>
+    <input type="range" id="vol-slider" min="0" max="100" value="30">
+    <div class="volume-display" id="vol-display">30%</div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-mute muted" id="mute-btn">Unmute</button>
+    <button class="btn btn-blind" id="blind-btn">Blind Test</button>
+  </div>
+
+  <div class="blind-status" id="blind-status"></div>
+</div>
+
+<script>
+  // --- Audio setup ---
+  let audioCtx = null;
+  let oscillator = null;
+  let gainNode = null;
+  let isMuted = true;
+  let currentVolume = 0.3;
+  let currentFreq = 440;
+  let blindTimeout = null;
+  let blindStopTimeout = null;
+
+  function initAudio() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    gainNode = audioCtx.createGain();
+    gainNode.gain.value = 0; // start muted
+    gainNode.connect(audioCtx.destination);
+    oscillator = audioCtx.createOscillator();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = currentFreq;
+    oscillator.connect(gainNode);
+    oscillator.start();
+  }
+
+  // --- Logarithmic frequency mapping ---
+  // Slider goes 0–1000, maps to 20–12000 Hz logarithmically
+  const FREQ_MIN = 20;
+  const FREQ_MAX = 20000;
+  const LOG_MIN = Math.log(FREQ_MIN);
+  const LOG_MAX = Math.log(FREQ_MAX);
+
+  function sliderToFreq(val) {
+    const t = val / 1000;
+    return Math.round(Math.exp(LOG_MIN + t * (LOG_MAX - LOG_MIN)));
+  }
+
+  function freqToSlider(freq) {
+    const t = (Math.log(freq) - LOG_MIN) / (LOG_MAX - LOG_MIN);
+    return Math.round(t * 1000);
+  }
+
+  // --- UI elements ---
+  const freqSlider = document.getElementById('freq-slider');
+  const freqDisplay = document.getElementById('freq-display');
+  const volSlider = document.getElementById('vol-slider');
+  const volDisplay = document.getElementById('vol-display');
+  const muteBtn = document.getElementById('mute-btn');
+  const blindBtn = document.getElementById('blind-btn');
+  const blindStatus = document.getElementById('blind-status');
+  const indicatorDot = document.getElementById('indicator-dot');
+  const indicatorLabel = document.getElementById('indicator-label');
+  const presetsContainer = document.getElementById('presets');
+
+  // --- Indicator ---
+  function updateIndicator(playing) {
+    if (playing) {
+      indicatorDot.classList.add('playing');
+      indicatorLabel.textContent = 'Playing';
+    } else {
+      indicatorDot.classList.remove('playing');
+      indicatorLabel.textContent = 'Silent';
+    }
+  }
+
+  // --- Frequency ---
+  function formatFreq(hz) {
+    if (hz >= 1000) {
+      const k = hz / 1000;
+      return (k % 1 === 0 ? k.toFixed(0) : k.toFixed(1)) + 'k';
+    }
+    return hz.toString();
+  }
+
+  function setFrequency(freq) {
+    currentFreq = freq;
+    freqDisplay.innerHTML = freq.toLocaleString() + ' <span>Hz</span>';
+    freqSlider.value = freqToSlider(freq);
+    if (oscillator) {
+      oscillator.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.02);
+    }
+    updatePresetHighlight();
+  }
+
+  freqSlider.addEventListener('input', () => {
+    const freq = sliderToFreq(parseInt(freqSlider.value));
+    setFrequency(freq);
+  });
+
+  // --- Presets ---
+  const PRESETS = [125, 250, 500, 1000, 2000, 4000, 6000, 8000, 10000, 12000, 14000, 16000, 18000, 20000];
+
+  PRESETS.forEach(freq => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-btn';
+    btn.textContent = formatFreq(freq);
+    btn.dataset.freq = freq;
+    btn.addEventListener('click', () => {
+      initAudio();
+      setFrequency(freq);
+    });
+    presetsContainer.appendChild(btn);
+  });
+
+  function updatePresetHighlight() {
+    presetsContainer.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.classList.toggle('active', parseInt(btn.dataset.freq) === currentFreq);
+    });
+  }
+
+  // --- Volume ---
+  volSlider.addEventListener('input', () => {
+    currentVolume = parseInt(volSlider.value) / 100;
+    volDisplay.textContent = volSlider.value + '%';
+    if (!isMuted && gainNode) {
+      gainNode.gain.setTargetAtTime(currentVolume, audioCtx.currentTime, 0.02);
+    }
+  });
+
+  // --- Mute/Unmute ---
+  function setMuted(muted) {
+    isMuted = muted;
+    if (gainNode) {
+      gainNode.gain.setTargetAtTime(muted ? 0 : currentVolume, audioCtx.currentTime, 0.02);
+    }
+    muteBtn.textContent = muted ? 'Unmute' : 'Mute';
+    muteBtn.classList.toggle('muted', muted);
+    muteBtn.classList.toggle('unmuted', !muted);
+    updateIndicator(!muted);
+  }
+
+  muteBtn.addEventListener('click', () => {
+    initAudio();
+    setMuted(!isMuted);
+  });
+
+  // --- Blind test ---
+  function cancelBlindTest() {
+    if (blindTimeout) { clearTimeout(blindTimeout); blindTimeout = null; }
+    if (blindStopTimeout) { clearTimeout(blindStopTimeout); blindStopTimeout = null; }
+  }
+
+  blindBtn.addEventListener('click', () => {
+    initAudio();
+    cancelBlindTest();
+
+    // Ensure muted at start
+    setMuted(true);
+    blindBtn.disabled = true;
+    blindStatus.textContent = 'Waiting...';
+    blindStatus.className = 'blind-status waiting';
+
+    const delay = 2000 + Math.random() * 8000; // 2–10 seconds
+
+    blindTimeout = setTimeout(() => {
+      // Play the tone
+      setMuted(false);
+      blindStatus.textContent = 'Playing!';
+      blindStatus.className = 'blind-status playing';
+
+      blindStopTimeout = setTimeout(() => {
+        setMuted(true);
+        blindStatus.textContent = 'Done';
+        blindStatus.className = 'blind-status';
+        blindBtn.disabled = false;
+      }, 2000);
+    }, delay);
+  });
+
+  // --- Theme ---
+  const themeToggle = document.getElementById('theme-toggle');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+  let manualTheme = localStorage.getItem('theme'); // null, 'dark', or 'light'
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeToggle.textContent = theme === 'dark' ? '\u2600\uFE0F' : '\uD83C\uDF19';
+  }
+
+  function getOSTheme() {
+    return prefersDark.matches ? 'dark' : 'light';
+  }
+
+  // Init theme: saved preference > OS preference
+  applyTheme(manualTheme || getOSTheme());
+
+  // Follow OS changes unless user has manually chosen
+  prefersDark.addEventListener('change', () => {
+    if (!localStorage.getItem('theme')) {
+      applyTheme(getOSTheme());
+    }
+  });
+
+  themeToggle.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', next);
+    applyTheme(next);
+  });
+
+  // --- Init ---
+  freqSlider.value = freqToSlider(440);
+  updatePresetHighlight();
+</script>
+</body>
+</html>
